@@ -86,10 +86,14 @@ for(const fact of ['30/217','04/127'])assert(!home.includes(fact),'mixed number 
 for(const phrase of ['playground','A few proud moments','world-canvas','scene-light','scene-pause'])assert(!home.includes(phrase),phrase);
 assert(!fs.readFileSync(path.join(root,'components.js'),'utf8').includes('✳'));
 assert(!fs.readFileSync(path.join(root,'style.css'),'utf8').includes('@import'));
-assert.match(fs.readFileSync(path.join(root,'robots.txt'),'utf8'),/^User-agent: \*\nAllow: \/\nDisallow: \/pages\/gradesReport\//);
 assert.match(fs.readFileSync(path.join(root,'pages/gradesReport/report_Grade11_Semester1.html'),'utf8'),/name="robots" content="noindex, nofollow"/);
 // Privacy, sitemap, error page and security headers.
-const robots=fs.readFileSync(path.join(root,'robots.txt'),'utf8');
+const robots=fs.readFileSync(path.join(root,'robots.txt'),'utf8').replace(/\r\n/g,'\n');
+const [namedBots, wildcard]=robots.split('\n\n');
+const agents=['Googlebot','Bingbot','OAI-SearchBot','ChatGPT-User','GPTBot','Google-Extended','PerplexityBot','ClaudeBot'];
+for(const bot of agents)assert(namedBots.split('\n').includes('User-agent: '+bot),bot);
+for(const group of [namedBots,wildcard])assert.match(group,/\nAllow: \/\nDisallow: \/pages\/gradesReport\/$/);
+assert.match(wildcard,/^User-agent: \*\n/);
 assert.match(robots,/^Sitemap: https:\/\/elaxuwu\.me\/sitemap\.xml$/m);
 const sitemap=fs.readFileSync(path.join(root,'sitemap.xml'),'utf8');
 const sitemapUrls=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match=>match[1]);
@@ -103,7 +107,12 @@ for(const url of sitemapUrls){
     const file=path.join(root,url.replace('https://elaxuwu.me/','')||'index.html');
     const page=fs.existsSync(file+'.html')?file+'.html':file;
     assert(fs.existsSync(page),`Missing page for sitemap entry ${url}`);
-    assert(fs.readFileSync(page,'utf8').includes(`rel="canonical" href="${url}"`),`${url}: canonical tag mismatch`);
+    const html=fs.readFileSync(page,'utf8');
+    assert(html.includes(`rel="canonical" href="${url}"`),`${url}: canonical tag mismatch`);
+    assert(html.includes(`property="og:url" content="${url}"`),`${url}: Open Graph URL mismatch`);
+    for(const field of ['type','title','description','image']){
+        assert(html.includes(`property="og:${field}" content="`),`${url}: missing Open Graph ${field}`);
+    }
 }
 for(const page of ['index.html','pages/comm_link.html','pages/privacy.html',...files(path.join(root,'pages/projects')).filter(p=>p.endsWith('.html')).map(p=>'pages/projects/'+path.basename(p))]){
     assert(fs.existsSync(path.join(root,page)),page);
