@@ -1,3 +1,6 @@
+https://elax-e-portfolio.pages.dev/*
+  X-Robots-Tag: noindex
+
 /assets/dist/*
   Cache-Control: public, max-age=31536000, immutable
 
